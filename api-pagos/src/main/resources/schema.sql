@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS pagos (
+ pedido_id BIGINT PRIMARY KEY,
+ usuario_id BIGINT NOT NULL,
+ monto NUMERIC(14,2) NOT NULL CHECK(monto>0),
+ metodo_pago VARCHAR(30) NOT NULL,
+ estado VARCHAR(15) NOT NULL,
+ recibo VARCHAR(50) UNIQUE NOT NULL,
+ creado TIMESTAMPTZ DEFAULT now()
+);

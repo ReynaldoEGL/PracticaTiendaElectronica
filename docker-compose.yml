@@ -1,0 +1,220 @@
+name: tienda-microservicios
+services:
+  api-usuarios:
+    build: ./api-usuarios
+    ports: ["127.0.0.1:8001:8001"]
+    environment:
+      PORT: "8001"
+      JWT_SECRET: ${JWT_SECRET:?Ejecuta preparar.ps1}
+      INTERNAL_KEY: ${INTERNAL_KEY:?Ejecuta preparar.ps1}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Configura .env}
+    volumes: ["api-usuarios-data:/data"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [red-tienda]
+  api-productos:
+    build: ./api-productos
+    ports: ["127.0.0.1:8002:8002"]
+    environment:
+      PORT: "8002"
+      JWT_SECRET: ${JWT_SECRET:?Ejecuta preparar.ps1}
+      INTERNAL_KEY: ${INTERNAL_KEY:?Ejecuta preparar.ps1}
+    volumes: ["api-productos-data:/data"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8002/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [red-tienda]
+  api-envios:
+    build: ./api-envios
+    ports: ["127.0.0.1:8003:8003"]
+    environment:
+      PORT: "8003"
+      JWT_SECRET: ${JWT_SECRET:?Ejecuta preparar.ps1}
+      INTERNAL_KEY: ${INTERNAL_KEY:?Ejecuta preparar.ps1}
+    volumes: ["api-envios-data:/data"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8003/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [red-tienda]
+  api-inventario:
+    build: ./api-inventario
+    ports: ["127.0.0.1:8004:8004"]
+    environment:
+      PORT: "8004"
+      JWT_SECRET: ${JWT_SECRET:?Ejecuta preparar.ps1}
+      INTERNAL_KEY: ${INTERNAL_KEY:?Ejecuta preparar.ps1}
+    volumes: ["api-inventario-data:/data"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8004/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [red-tienda]
+  api-carrito:
+    build: ./api-carrito
+    ports: ["127.0.0.1:8005:8005"]
+    environment:
+      PORT: "8005"
+      JWT_SECRET: ${JWT_SECRET:?Ejecuta preparar.ps1}
+      INTERNAL_KEY: ${INTERNAL_KEY:?Ejecuta preparar.ps1}
+    volumes: ["api-carrito-data:/data"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8005/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [red-tienda]
+  api-pedidos:
+    build: ./api-pedidos
+    ports: ["127.0.0.1:8006:8006"]
+    environment:
+      PORT: "8006"
+      JWT_SECRET: ${JWT_SECRET:?Ejecuta preparar.ps1}
+      INTERNAL_KEY: ${INTERNAL_KEY:?Ejecuta preparar.ps1}
+      DB_HOST: db-pedidos
+      DB_NAME: pedidos
+      DB_USER: tienda
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Configura .env}
+    depends_on:
+      db-pedidos:
+        condition: service_healthy
+      api-productos:
+        condition: service_healthy
+      api-envios:
+        condition: service_healthy
+      api-inventario:
+        condition: service_healthy
+      api-carrito:
+        condition: service_healthy
+      api-pagos:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8006/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [red-tienda]
+  api-pagos:
+    build: ./api-pagos
+    ports: ["127.0.0.1:8007:8007"]
+    environment:
+      PORT: "8007"
+      JWT_SECRET: ${JWT_SECRET:?Ejecuta preparar.ps1}
+      INTERNAL_KEY: ${INTERNAL_KEY:?Ejecuta preparar.ps1}
+      DB_HOST: db-pagos
+      DB_NAME: pagos
+      DB_USER: tienda
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Configura .env}
+    depends_on:
+      db-pagos:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8007/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [red-tienda]
+  api-resenas:
+    build: ./api-resenas
+    ports: ["127.0.0.1:8008:8008"]
+    environment:
+      PORT: "8008"
+      JWT_SECRET: ${JWT_SECRET:?Ejecuta preparar.ps1}
+      INTERNAL_KEY: ${INTERNAL_KEY:?Ejecuta preparar.ps1}
+      MONGO_URI: mongodb://tienda:${MONGO_PASSWORD:?Configura .env}@db-resenas:27017/?authSource=admin
+    depends_on:
+      db-resenas:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8008/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [red-tienda]
+  db-pedidos:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: pedidos
+      POSTGRES_USER: tienda
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configura .env}
+    volumes: ["db-pedidos-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "tienda", "-d", "pedidos"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [red-tienda]
+  db-pagos:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: pagos
+      POSTGRES_USER: tienda
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configura .env}
+    volumes: ["db-pagos-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "tienda", "-d", "pagos"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [red-tienda]
+  db-resenas:
+    image: mongo:7
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: tienda
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?Configura .env}
+    volumes: ["db-resenas-data:/data/db"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ping:1}).ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    networks: [red-tienda]
+  frontend-tienda:
+    build: ./frontend-tienda
+    ports: ["127.0.0.1:4200:80"]
+    depends_on:
+      api-usuarios:
+        condition: service_healthy
+      api-productos:
+        condition: service_healthy
+      api-envios:
+        condition: service_healthy
+      api-inventario:
+        condition: service_healthy
+      api-carrito:
+        condition: service_healthy
+      api-pedidos:
+        condition: service_healthy
+      api-pagos:
+        condition: service_healthy
+      api-resenas:
+        condition: service_healthy
+    networks: [red-tienda]
+networks:
+  red-tienda:
+    name: red-tienda
+volumes:
+  api-usuarios-data:
+  api-productos-data:
+  api-envios-data:
+  api-inventario-data:
+  api-carrito-data:
+  db-pedidos-data:
+  db-pagos-data:
+  db-resenas-data:

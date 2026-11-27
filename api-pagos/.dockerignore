@@ -1,0 +1,8 @@
+.git
+.env
+node_modules
+dist
+target
+.angular
+__pycache__
+*.sqlite
