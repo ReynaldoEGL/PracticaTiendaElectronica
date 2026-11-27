@@ -205,10 +205,12 @@ services:
         condition: service_healthy
       api-resenas:
         condition: service_healthy
-    networks: [red-tienda]
+    networks: [red-tienda,  dokploy-network]
 networks:
   red-tienda:
     name: red-tienda
+  dokploy-network:
+    external: true
 volumes:
   api-usuarios-data:
   api-productos-data:
