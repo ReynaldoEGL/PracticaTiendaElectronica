@@ -130,8 +130,6 @@ ADMIN_PASSWORD=AdminDemo2026!
 "@ | Set-Content -Encoding ascii .env
 ```
 
-*(Si tu entrega incluye el script `preparar.ps1`, ejecutarlo genera este mismo archivo:
-`powershell -NoProfile -ExecutionPolicy Bypass -File .\preparar.ps1`.)*
 
 | Variable | Uso |
 |----------|-----|
